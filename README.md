@@ -91,11 +91,11 @@ let transfer = hohmann(7000.0, 42164.0, mu);
 assert_close(period(7000.0, mu), 5828.516637686015, 0.00000001);
 transfer.save_csv("transfer.csv");
 end _lmcode_
-savedsl(p, "transfer.dslb");
-system ${dsl_cli(p)} --lmcode transfer.dslb;
+r = run_lmcode(p);
+require(r.ok, "transfer failed");
 ```
 
-Run with `lmscript transfer.lms`. The compiler finds `lmspace` on PATH or installs the matching release binary. This is a scripting host: the CLI accepts only `--lmcode [FILE ...]`, `--dry-run --lmcode ...`, `--version`, `--notices`, `--lmcode-schema [--json]` and `--lmcode-signatures`. Usage errors exit 2; bytecode load and execution errors exit 3. Dry run verifies bytecode without executing it or writing files.
+Run with `lmscript transfer.lms`. The compiler finds `lmspace` on PATH or installs the matching release binary. This is a scripting host: the CLI accepts only `--lmcode [FILE ...]`, `--dry-run --lmcode ...`, `--version`, `--notices`, `--lmcode-schema [--json]` and `--lmcode-signatures`. Each invocation emits one SDK-framed result: exit 0 success, 2 CLI/metadata, 3 load/run, or 4 application/output failure. Every program loads before any executes. Builder blocks share one host context and stop on the first error. Dry mode validates without running numerical work or file operations. Host print diagnostics go to stderr; stdout contains only the terminal frame.
 
 | API | Result |
 | --- | --- |

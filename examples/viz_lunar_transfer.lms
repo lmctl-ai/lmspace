@@ -8,6 +8,7 @@
 mkdir("build/examples");
 mkdir("images");
 sim = _lmcode_ cli="lmspace" install="github:lmctl-ai/lmspace@latest";
+let output_text = "";
 let mue = 398600.4418;
 let mum = 4902.800066;
 let dm = 384400.0;
@@ -94,21 +95,22 @@ for (j in range(0, 2001)) {
   rmin = min(rmin, d);
   rmax = max(rmax, d);
 }
-print("Moon lead angle " + str(phi * 57.29577951308232) + " deg; periapsis " + str(rr - 1737.4) + " km above the Moon after " + str(tp / 86400.0) + " days");
-print("TLI " + str(tli) + " km/s, LOI " + str(loi) + " km/s; lunar orbit altitude " + str(rmin - 1737.4) + " to " + str(rmax - 1737.4) + " km");
-print("tp " + str(tp));
+output_text = output_text + ("Moon lead angle " + str(phi * 57.29577951308232) + " deg; periapsis " + str(rr - 1737.4) + " km above the Moon after " + str(tp / 86400.0) + " days") + "\n";
+output_text = output_text + ("TLI " + str(tli) + " km/s, LOI " + str(loi) + " km/s; lunar orbit altitude " + str(rmin - 1737.4) + " to " + str(rmax - 1737.4) + " km") + "\n";
+output_text = output_text + ("tp " + str(tp)) + "\n";
 assert_close(tli, 3.136, 0.01);
 assert_close(rr, target, 3.0);
 assert_close(tp / 86400.0, 4.0, 1.0);
 assert_close(loi, 0.9, 0.1);
 assert_close(rmin - 1737.4, 100.0, 15.0);
 assert_close(rmax - 1737.4, 100.0, 15.0);
+file_write("build/examples/viz_lunar_transfer-output.txt", output_text);
 end _lmcode_
-savedsl(sim, "build/viz_lunar_transfer-sim.dslb");
-r = system ${dsl_cli(sim)} --lmcode build/viz_lunar_transfer-sim.dslb;
-println(r.stdout);
-assert(r.code == 0);
-tp = regex_replace(regex_replace(r.stdout, "^.*\ntp ", "", "s"), "\n.*$", "", "s");
+r = run_lmcode(sim);
+assert(r.ok);
+output = read_file("build/examples/viz_lunar_transfer-output.txt");
+println(output);
+tp = regex_replace(regex_replace(output, "^.*\ntp ", "", "s"), "\n.*$", "", "s");
 
 draw = _lmcode_ cli="lmplot" install="github:lmctl-ai/lmplot@latest";
 plot.png("images/lunar_transfer.png", 1200, 680);
@@ -144,8 +146,7 @@ plot.cmd("plot 'build/examples/lunar_coast.csv' using ($1 <= tp ? $14-$8 : NaN):
 plot.cmd("unset multiplot");
 plot.close();
 end _lmcode_
-savedsl(draw, "build/viz_lunar_transfer-draw.dslb");
-r = system ${dsl_cli(draw)} --lmcode build/viz_lunar_transfer-draw.dslb;
-if (r.code != 0) { println(r.stdout); }
-assert(r.code == 0);
+r = run_lmcode(draw);
+if (!r.ok) { println(json_stringify(r)); }
+assert(r.ok);
 println("wrote images/lunar_transfer.png");

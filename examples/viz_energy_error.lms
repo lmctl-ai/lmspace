@@ -23,9 +23,8 @@ let o_e4 = space.system().add(sun_e4).add(pl_e4).propagate(314.159265358979, 600
 o_e4.save_csv("build/examples/energy_e4.csv");
 assert_close(sqrt(1.0), 1.0, 0.0);
 end _lmcode_
-savedsl(sim, "build/viz_energy_error-sim.dslb");
-r = system ${dsl_cli(sim)} --lmcode build/viz_energy_error-sim.dslb;
-assert(r.code == 0);
+r = run_lmcode(sim);
+assert(r.ok);
 
 draw = _lmcode_ cli="lmplot" install="github:lmctl-ai/lmplot@latest";
 plot.png("images/energy_error.png", 900, 560);
@@ -43,7 +42,6 @@ plot.cmd("e0 = 0.5*2.0**2 - 1.0/0.4");
 plot.cmd("plot 'build/examples/energy_e1.csv' using 1:(abs(0.5*($11**2+$12**2)-1.0/sqrt($8**2+$9**2)-e0)+1e-17) with lines lw 2 lc rgb '#d62728' title 'leapfrog dt = 0.02', 'build/examples/energy_e2.csv' using 1:(abs(0.5*($11**2+$12**2)-1.0/sqrt($8**2+$9**2)-e0)+1e-17) with lines lw 2 lc rgb '#ff7f0e' title 'leapfrog dt = 0.005', 'build/examples/energy_e3.csv' using 1:(abs(0.5*($11**2+$12**2)-1.0/sqrt($8**2+$9**2)-e0)+1e-17) with lines lw 2 lc rgb '#2ca02c' title 'RK45 tol 1e-8', 'build/examples/energy_e4.csv' using 1:(abs(0.5*($11**2+$12**2)-1.0/sqrt($8**2+$9**2)-e0)+1e-17) with lines lw 2 lc rgb '#1f77b4' title 'RK45 tol 1e-12'");
 plot.close();
 end _lmcode_
-savedsl(draw, "build/energy_error-draw.dslb");
-r = system ${dsl_cli(draw)} --lmcode build/energy_error-draw.dslb;
-assert(r.code == 0);
+r = run_lmcode(draw);
+assert(r.ok);
 println("wrote images/energy_error.png");

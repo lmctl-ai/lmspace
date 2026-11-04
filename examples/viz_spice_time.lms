@@ -12,6 +12,7 @@ write_file("build/kernels/naif0012.tls", http_get("https://naif.jpl.nasa.gov/pub
 write_file("build/kernels/pck00011.tpc", http_get("https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc"));
 
 sim = _lmcode_ cli="lmspace" install="github:lmctl-ai/lmspace@latest";
+let output_text = "";
 space.load_kernel("build/kernels/naif0012.tls");
 space.load_kernel("build/kernels/pck00011.tpc");
 # ET - UTC on 1 January of every year: ET counts every SI second, the civil (day-count) clock does not.
@@ -24,7 +25,7 @@ for (y in range(1972, 2027)) {
   let n = y - 2000;
   let days = 365 * n + int(floor(float(n + 3) / 4.0)) - int(floor(float(n + 99) / 100.0)) + int(floor(float(n + 399) / 400.0));
   let diff = et - (float(days) * 86400.0 - 43200.0);
-  print("leap " + str(y) + " " + str(diff));
+  output_text = output_text + ("leap " + str(y) + " " + str(diff)) + "\n";
   if (y == 1972) { assert_close(diff, 42.184, 0.002); }
   if (y == 2026) { assert_close(diff, 69.184, 0.002); }
 }
@@ -39,7 +40,7 @@ for (d in range(0, 366)) {
   if (abs(cy) > abs(cx)) { if (cy > 0.0) { a = 1.5707963267948966; } else { a = -1.5707963267948966; } } else { if (cx < 0.0) { a = 3.141592653589793; } }
   for (it in range(0, 6)) { a = a + (cy * cos(a) - cx * sin(a)) / (cx * cos(a) + cy * sin(a)); }
   if (a < 0.0) { a = a + 6.283185307179586; }
-  print("gst " + str(d) + " " + str(a * 57.29577951308232));
+  output_text = output_text + ("gst " + str(d) + " " + str(a * 57.29577951308232)) + "\n";
 }
 # rotation between two orientations: trace(R1 R2^T) = 1 + 2 cos(angle)
 let r1 = space.frame("J2000", "IAU_EARTH", t0);
@@ -59,13 +60,14 @@ assert_close(0.5 * (tr3 - 1.0), cos(0.9856 * 0.017453292519943295), 0.0000002);
 # obliquity of the ecliptic: the angle between the two z axes
 let ecl = space.frame("J2000", "ECLIPJ2000", 0.0);
 assert_close(ecl.get(2, 2), cos(23.4392911 * 0.017453292519943295), 0.0000001);
+file_write("build/examples/viz_spice_time-output.txt", output_text);
 end _lmcode_
-savedsl(sim, "build/viz_spice_time-sim.dslb");
-r = system ${dsl_cli(sim)} --lmcode build/viz_spice_time-sim.dslb;
-if (r.code != 0) { println(r.stdout); }
-assert(r.code == 0);
-write_file("build/examples/leap.txt", regex_replace(regex_replace(r.stdout, "gst [^\n]*\n", "", "g"), "\\{\"ok\".*", ""));
-write_file("build/examples/gst.txt", regex_replace(regex_replace(r.stdout, "leap [^\n]*\n", "", "g"), "\\{\"ok\".*", ""));
+r = run_lmcode(sim);
+if (!r.ok) { println(json_stringify(r)); }
+assert(r.ok);
+output = read_file("build/examples/viz_spice_time-output.txt");
+write_file("build/examples/leap.txt", regex_replace(regex_replace(output, "gst [^\n]*\n", "", "g"), "\\{\"ok\".*", ""));
+write_file("build/examples/gst.txt", regex_replace(regex_replace(output, "leap [^\n]*\n", "", "g"), "\\{\"ok\".*", ""));
 
 draw = _lmcode_ cli="lmplot" install="github:lmctl-ai/lmplot@latest";
 plot.png("images/spice_time.png", 1200, 560);
@@ -94,8 +96,7 @@ plot.cmd("plot 'build/examples/gst.txt' using 2:3 with points pt 7 ps 0.5 lc rgb
 plot.cmd("unset multiplot");
 plot.close();
 end _lmcode_
-savedsl(draw, "build/viz_spice_time-draw.dslb");
-r = system ${dsl_cli(draw)} --lmcode build/viz_spice_time-draw.dslb;
-if (r.code != 0) { println(r.stdout); }
-assert(r.code == 0);
+r = run_lmcode(draw);
+if (!r.ok) { println(json_stringify(r)); }
+assert(r.ok);
 println("wrote images/spice_time.png");

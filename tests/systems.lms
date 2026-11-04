@@ -26,4 +26,6 @@ for (i in range(0, out.rows())) {
   assert_close(hz, h0, 0.000000001);
 }
 end _lmcode_
-savedsl(p, "build/systems.dslb");
+r = run_lmcode(p);
+println(json_stringify(r));
+require(r.ok, "test program failed");

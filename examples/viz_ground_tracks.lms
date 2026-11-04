@@ -9,6 +9,7 @@
 mkdir("build/examples");
 mkdir("images");
 sim = _lmcode_ cli="lmspace" install="github:lmctl-ai/lmspace@latest";
+let output_text = "";
 let mu = 398600.4418;
 let we = 0.00007292115855;
 let deg = 0.017453292519943295;
@@ -61,18 +62,19 @@ for (s in range(0, 4)) {
     }
     if (s == 3 && k == 0) { gps_first = lon / deg; }
     if (s == 3) { gps_last = lon / deg; }
-    print(str(s) + " " + str(lon / deg) + " " + str(lat / deg));
+    output_text = output_text + (str(s) + " " + str(lon / deg) + " " + str(lat / deg)) + "\n";
   }
 }
 assert_close(iss_max, 51.6, 0.2);
 assert_close(mol_max, 63.4, 0.2);
 assert_close(gps_last, gps_first, 0.1);
 assert_close(mol_north / sidereal, 0.88, 0.06);
+file_write("build/examples/viz_ground_tracks-output.txt", output_text);
 end _lmcode_
-savedsl(sim, "build/viz_ground_tracks-sim.dslb");
-r = system ${dsl_cli(sim)} --lmcode build/viz_ground_tracks-sim.dslb;
-if (r.code != 0) { println(r.stdout); println(r.stderr); }
-assert(r.code == 0);
+r = run_lmcode(sim);
+if (!r.ok) { println(json_stringify(r)); }
+assert(r.ok);
+output = read_file("build/examples/viz_ground_tracks-output.txt");
 
 # Map geometry: equirectangular projection into a 920 x 460 px frame.
 X0 = 40.0;
@@ -80,7 +82,7 @@ Y0 = 64.0;
 W = 920.0;
 H = 460.0;
 # The host prints "sat lon lat" rows, then its {"ok": ...} status line, which is dropped here.
-rows = csv_parse("sat lon lat\n" + trim(regex_replace(r.stdout, "\\{\"ok\".*", "")), true, " ");
+rows = csv_parse("sat lon lat\n" + trim(regex_replace(output, "\\{\"ok\".*", "")), true, " ");
 # One SVG path per satellite; a jump of more than 180 deg in longitude starts a new segment (the date line).
 tracks = [];
 for (s in range(0, 4)) {
@@ -166,8 +168,7 @@ scene.legend(420.0, 552.0, "Molniya, 63.4 deg, e = 0.74 (12 h)\nGPS, 55 deg, 202
 scene.text(960.0, 590.0, 10.0, "Land: Natural Earth 1:110m (public domain)", "#7a8a9a").set_attr("text-anchor", "end");
 scene.render_png("images/ground_tracks.png", 1000, 600, 1);
 end _lmcode_
-savedsl(d, "build/viz_ground_tracks-draw.dslb");
-r = system ${dsl_cli(d)} --lmcode build/viz_ground_tracks-draw.dslb;
-if (r.code != 0) { println(r.stderr); }
-assert(r.code == 0);
+r = run_lmcode(d);
+if (!r.ok) { println(json_stringify(r)); }
+assert(r.ok);
 println("wrote images/ground_tracks.png");

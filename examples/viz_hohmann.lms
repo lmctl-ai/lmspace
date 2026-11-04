@@ -22,9 +22,8 @@ assert_close(sqrt(svx * svx + svy * svy) + h.get(0, 1), sqrt(mu / 42164.0), 0.00
 assert_close(h.get(0, 2), 19000.0, 2000.0);
 out.save_csv("build/examples/hohmann.csv");
 end _lmcode_
-savedsl(sim, "build/viz_hohmann-sim.dslb");
-r = system ${dsl_cli(sim)} --lmcode build/viz_hohmann-sim.dslb;
-assert(r.code == 0);
+r = run_lmcode(sim);
+assert(r.ok);
 
 draw = _lmcode_ cli="lmplot" install="github:lmctl-ai/lmplot@latest";
 plot.png("images/hohmann.png", 900, 760);
@@ -45,7 +44,6 @@ plot.cmd("set yrange [-47:47]");
 plot.cmd("plot 6.378*cos(t), 6.378*sin(t) with filledcurves closed lc rgb '#9ecae1' title 'Earth', 7.0*cos(t), 7.0*sin(t) with lines lw 2 lc rgb '#1f77b4' title 'LEO 7000 km', 42.164*cos(t), 42.164*sin(t) with lines lw 2 lc rgb '#2ca02c' title 'GEO 42164 km', 'build/examples/hohmann.csv' using (column(8)/1000.0):(column(9)/1000.0) with lines lw 3 lc rgb '#d62728' title 'transfer ellipse'");
 plot.close();
 end _lmcode_
-savedsl(draw, "build/hohmann-draw.dslb");
-r = system ${dsl_cli(draw)} --lmcode build/hohmann-draw.dslb;
-assert(r.code == 0);
+r = run_lmcode(draw);
+assert(r.ok);
 println("wrote images/hohmann.png");

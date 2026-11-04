@@ -18,9 +18,8 @@ assert_close(out.get(2000, 8), 0.0, 0.01);
 assert_close(sqrt(out.get(0, 10) * out.get(0, 10) + out.get(0, 11) * out.get(0, 11)) * 29.78, 54.5, 0.1);
 out.save_csv("build/examples/halley.csv");
 end _lmcode_
-savedsl(sim, "build/viz_halley-sim.dslb");
-r = system ${dsl_cli(sim)} --lmcode build/viz_halley-sim.dslb;
-assert(r.code == 0);
+r = run_lmcode(sim);
+assert(r.ok);
 
 draw = _lmcode_ cli="lmplot" install="github:lmctl-ai/lmplot@latest";
 plot.png("images/halley.png", 1000, 760);
@@ -52,7 +51,6 @@ plot.cmd("plot 'build/examples/halley.csv' skip 1 using ($1/6.283185307179586):(
 plot.cmd("unset multiplot");
 plot.close();
 end _lmcode_
-savedsl(draw, "build/viz_halley-draw.dslb");
-r = system ${dsl_cli(draw)} --lmcode build/viz_halley-draw.dslb;
-assert(r.code == 0);
+r = run_lmcode(draw);
+assert(r.ok);
 println("wrote images/halley.png");

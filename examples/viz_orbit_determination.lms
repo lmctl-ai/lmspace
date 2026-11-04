@@ -9,6 +9,7 @@
 mkdir("build/examples");
 mkdir("images");
 sim = _lmcode_ cli="lmspace" install="github:lmctl-ai/lmspace@latest";
+let output_text = "";
 let mu = 398600.4418;
 let deg = 0.017453292519943295;
 let truth = elements(8000.0, 0.15, 40.0 * deg, 60.0 * deg, 30.0 * deg, 10.0 * deg).to_state(mu);
@@ -75,13 +76,13 @@ for (sp in range(0, 9)) {
       assert_close(fit.i(), 40.0 * deg, 0.000000001);
     } else {
       sq = sq + pow(fit.a() - 8000.0, 2.0);
-      if (sp == 1) { print("fit " + str(fit.a()) + " " + str(fit.e())); }
+      if (sp == 1) { output_text = output_text + ("fit " + str(fit.a()) + " " + str(fit.e())) + "\n"; }
     }
   }
   let rms = sqrt(sq / float(ntr));
   if (sp == 0) { err_first = rms; }
   if (sp == 8) { err_last = rms; }
-  print("rms " + str(dt) + " " + str(rms));
+  output_text = output_text + ("rms " + str(dt) + " " + str(rms)) + "\n";
 }
 assert_close(min(err_first / err_last, 20.0), 20.0, 0.0);
 # for the picture: the same orbit drawn in its own plane (i = raan = 0, same a, e, argp, nu) and the three fixes
@@ -91,16 +92,17 @@ let sat = space.body("sat", 0.000000000001, flat.position().x(), flat.position()
 space.system().add(sun).add(sat).propagate(period(8000.0, mu), 400, 5.0, "rk45", 0.0000000001).save_csv("build/examples/od_orbit.csv");
 for (j in range(0, 3)) {
   let p = flat.propagate(mu, 240.0 * float(j)).position();
-  print("fix," + str(p.x()) + "," + str(p.y()) + "," + str(p.z()));
+  output_text = output_text + ("fix," + str(p.x()) + "," + str(p.y()) + "," + str(p.z())) + "\n";
 }
+file_write("build/examples/viz_orbit_determination-output.txt", output_text);
 end _lmcode_
-savedsl(sim, "build/viz_orbit_determination-sim.dslb");
-r = system ${dsl_cli(sim)} --lmcode build/viz_orbit_determination-sim.dslb;
-if (r.code != 0) { println(r.stdout); }
-assert(r.code == 0);
-write_file("build/examples/od.txt", regex_replace(r.stdout, "\\{\"ok\".*", ""));
-write_file("build/examples/od_fixes.csv", regex_replace(r.stdout, "^(?!fix,).*\n?", "", "gm"));
-println(regex_replace(r.stdout, "(fit|fix)[^\n]*\n", "", "g"));
+r = run_lmcode(sim);
+if (!r.ok) { println(json_stringify(r)); }
+assert(r.ok);
+output = read_file("build/examples/viz_orbit_determination-output.txt");
+write_file("build/examples/od.txt", regex_replace(output, "\\{\"ok\".*", ""));
+write_file("build/examples/od_fixes.csv", regex_replace(output, "^(?!fix,).*\n?", "", "gm"));
+println(regex_replace(output, "(fit|fix)[^\n]*\n", "", "g"));
 
 draw = _lmcode_ cli="lmplot" install="github:lmctl-ai/lmplot@latest";
 plot.png("images/orbit_determination.png", 1200, 560);
@@ -137,8 +139,7 @@ plot.cmd("plot 'build/examples/od.txt' using (strcol(1) eq 'rms' ? $2 : NaN):3 w
 plot.cmd("unset multiplot");
 plot.close();
 end _lmcode_
-savedsl(draw, "build/viz_orbit_determination-draw.dslb");
-r = system ${dsl_cli(draw)} --lmcode build/viz_orbit_determination-draw.dslb;
-if (r.code != 0) { println(r.stdout); }
-assert(r.code == 0);
+r = run_lmcode(draw);
+if (!r.ok) { println(json_stringify(r)); }
+assert(r.ok);
 println("wrote images/orbit_determination.png");

@@ -13,9 +13,8 @@ assert_close(out.get(360, 2), 0.0, 0.0000001);
 assert_close(float(out.cols()), 13.0, 0.0);
 out.save_csv("build/examples/orbit.csv");
 end _lmcode_
-savedsl(p, "build/orbit_csv.dslb");
-r = system ${dsl_cli(p)} --lmcode build/orbit_csv.dslb;
-assert(r.code == 0);
+r = run_lmcode(p);
+assert(r.ok);
 
 draw = _lmcode_ cli="lmplot" install="github:lmctl-ai/lmplot@latest";
 plot.png("images/binary_orbit.png", 800, 720);
@@ -29,7 +28,6 @@ plot.cmd("set key top right box opaque");
 plot.cmd("plot 'build/examples/orbit.csv' using 2:3 with lines lw 3 lc rgb '#1f77b4' title 'primary', '' using 8:9 with lines lw 3 lc rgb '#d62728' dt 2 title 'secondary', 'build/examples/orbit.csv' every ::0::0 using 2:3 with points pt 7 ps 2 lc rgb '#1f77b4' notitle, '' every ::0::0 using 8:9 with points pt 7 ps 2 lc rgb '#d62728' notitle");
 plot.close();
 end _lmcode_
-savedsl(draw, "build/binary_orbit-draw.dslb");
-r = system ${dsl_cli(draw)} --lmcode build/binary_orbit-draw.dslb;
-assert(r.code == 0);
+r = run_lmcode(draw);
+assert(r.ok);
 println("wrote images/binary_orbit.png");

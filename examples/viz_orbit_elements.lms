@@ -24,10 +24,9 @@ let peri = elements(1.0, 0.6, 0.0, 0.0, 0.0, 0.0).to_state(1.0);
 let walker = space.body("walker", 0.000000000001, peri.position().x(), 0.0, 0.0, 0.0, peri.velocity().y(), 0.0);
 space.system().add(sun).add(walker).propagate(6.283185307179586, 241, 0.01, "rk45", 0.0000000001).save_csv("build/examples/elements_orbit.csv");
 end _lmcode_
-savedsl(sim, "build/viz_orbit_elements-sim.dslb");
-r = system ${dsl_cli(sim)} --lmcode build/viz_orbit_elements-sim.dslb;
-if (r.code != 0) { println(r.stdout); }
-assert(r.code == 0);
+r = run_lmcode(sim);
+if (!r.ok) { println(json_stringify(r)); }
+assert(r.ok);
 
 hdr = "t,sx,sy,sz,svx,svy,svz,x,y,z,vx,vy,vz\n";
 pt = csv_parse(hdr + read_file("build/examples/elements_point.csv"));
@@ -90,9 +89,8 @@ scene.text(${vxs} + 12.0, ${vys} + 2.0, 13.0, ${tl_v}, "#7bd88f");
 scene.text(${vxs} + 12.0, ${vys} - 14.0, 12.0, ${tl_vv}, "#9fb3c8");
 scene.render_png("build/rendered/orbit_elements.png", 900, 560, 1);
 end _lmcode_
-savedsl(d, "build/viz_orbit_elements-draw.dslb");
-r = system ${dsl_cli(d)} --lmcode build/viz_orbit_elements-draw.dslb;
-if (r.code != 0) { println(r.stderr); }
-assert(r.code == 0);
+r = run_lmcode(d);
+if (!r.ok) { println(json_stringify(r)); }
+assert(r.ok);
 copy_file("build/rendered/orbit_elements.png", "images/orbit_elements.png");
 println("wrote images/orbit_elements.png");

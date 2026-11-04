@@ -20,9 +20,8 @@ assert_close(dots.get(24, 8), 0.0, 0.00001);
 dots.save_csv("build/examples/second_law_dots.csv");
 ell.save_csv("build/examples/second_law_orbit.csv");
 end _lmcode_
-savedsl(sim, "build/viz_second_law-sim.dslb");
-r = system ${dsl_cli(sim)} --lmcode build/viz_second_law-sim.dslb;
-assert(r.code == 0);
+r = run_lmcode(sim);
+assert(r.ok);
 
 draw = _lmcode_ cli="lmplot" install="github:lmctl-ai/lmplot@latest";
 plot.png("images/second_law.png", 900, 700);
@@ -39,7 +38,6 @@ plot.cmd("set yrange [-0.9:0.9]");
 plot.cmd("plot 'build/examples/second_law_orbit.csv' using 8:9 with lines lw 2 lc rgb '#1f77b4', 'build/examples/second_law_dots.csv' using (0):(0):8:9 with vectors nohead lc rgb '#888888', 'build/examples/second_law_dots.csv' using 8:9 with points pt 7 ps 1.5 lc rgb '#d62728'");
 plot.close();
 end _lmcode_
-savedsl(draw, "build/second_law-draw.dslb");
-r = system ${dsl_cli(draw)} --lmcode build/second_law-draw.dslb;
-assert(r.code == 0);
+r = run_lmcode(draw);
+assert(r.ok);
 println("wrote images/second_law.png");

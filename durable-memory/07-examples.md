@@ -16,7 +16,7 @@ Physical reference: JPL's [astrodynamic parameters](https://ssd.jpl.nasa.gov/ast
 The README opens with 28 images in `docs/images/` (26 PNG + 2 GIF), grouped by theme (missions and transfers,
 Earth orbits, three bodies, the Solar System). Every image is made by a
 self-contained example: `lmctl autorun <raw url>` in an empty directory runs the computation
-(`system ${dsl_cli(sim)} --lmcode ...`), draws with lmplot, lmdraw or lmblender and writes `images/<name>.png` plus scratch files under
+(`run_lmcode(sim)`), draws with lmplot, lmdraw or lmblender and writes `images/<name>.png` plus scratch files under
 `build/`. `examples/render-all.sh` runs all of them with `docs/` as the working directory.
 
 | example | picture | story and check |
@@ -57,7 +57,7 @@ no atan2/asin/acos, so the examples use Newton (atan2: start within 45 deg, 5 st
 stripped (`regex_replace`) before `csv_parse`; gnuplot enhanced text treats `~` as overprint and `_` as subscript;
 `${x}` substitutes an integral number as an int literal, so add `+ 0.0001` where the DSL wants a float. The DSL has no
 `assert`: use `assert_close` (and `clamp(diff * 1e5, 0, 1)` for inequalities). lmdraw may only write under
-`build/rendered/` (copy_file to `images/`), its `end _dsl_` line must start at column 1, and `plot.data` truncates long strings.
+`build/rendered/` (copy_file to `images/`), its `end _lmcode_` line must start at column 1, and `plot.data` truncates long strings.
 Notes: propagate tolerance must be > 0 even for `"symplectic"`; the RK45 `step` is an upper bound; an apostrophe in a
 gnuplot title breaks the command.
 

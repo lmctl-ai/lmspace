@@ -11,4 +11,6 @@ assert_close(r.get(0,4), 2.0, 0.000000001);
 assert_close(r.get(0,5), 3.0, 0.000000001);
 space.clear_kernels();
 end _lmcode_
-savedsl(p, "build/ephemeris.dslb");
+r = run_lmcode(p);
+println(json_stringify(r));
+require(r.ok, "test program failed");

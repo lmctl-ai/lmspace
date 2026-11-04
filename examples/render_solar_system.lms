@@ -8,6 +8,7 @@
 mkdir("build/examples");
 mkdir("images");
 sim = _lmcode_ cli="lmspace" install="github:lmctl-ai/lmspace@latest";
+let output_text = "";
 let mu = 0.01720209895 * 0.01720209895;
 let deg = 0.017453292519943295;
 let s = 2.0;
@@ -41,15 +42,16 @@ for (p in range(0, 4)) {
   let nx = floor(s * now.x() * 100000.0) / 100000.0;
   let ny = floor(s * now.y() * 100000.0) / 100000.0;
   let nz = floor(s * now.z() * 100000.0) / 100000.0;
-  print("orbit|" + path);
-  print("planet|" + str(nx) + "|" + str(ny) + "|" + str(nz));
+  output_text = output_text + ("orbit|" + path) + "\n";
+  output_text = output_text + ("planet|" + str(nx) + "|" + str(ny) + "|" + str(nz)) + "\n";
 }
+file_write("build/examples/render_solar_system-output.txt", output_text);
 end _lmcode_
-savedsl(sim, "build/render_solar_system-sim.dslb");
-r = system ${dsl_cli(sim)} --lmcode build/render_solar_system-sim.dslb;
-if (r.code != 0) { println(r.stdout); }
-assert(r.code == 0);
-lines = csv_parse("kind|a|b|c\n" + trim(regex_replace(r.stdout, "\\{\"ok\".*", "")), true, "|");
+r = run_lmcode(sim);
+if (!r.ok) { println(json_stringify(r)); }
+assert(r.ok);
+output = read_file("build/examples/render_solar_system-output.txt");
+lines = csv_parse("kind|a|b|c\n" + trim(regex_replace(output, "\\{\"ok\".*", "")), true, "|");
 o0 = lines.get(0, null).get("a", "");
 o1 = lines.get(2, null).get("a", "");
 o2 = lines.get(4, null).get("a", "");
@@ -99,8 +101,7 @@ scene.camera_look_at(0.8, -7.0, 2.4, 0.0, 0.0, -0.1, 34.0);
 scene.render_settings(6, 0, true);
 scene.render_png("images/solar_system_3d.png", 160, 1000, 560);
 end _lmcode_
-savedsl(b, "build/render_solar_system-render.dslb");
-r = system ${dsl_cli(b)} --lmcode build/render_solar_system-render.dslb;
-if (r.code != 0) { println(r.stdout); println(r.stderr); }
-assert(r.code == 0);
+r = run_lmcode(b);
+if (!r.ok) { println(json_stringify(r)); }
+assert(r.ok);
 println("wrote images/solar_system_3d.png");

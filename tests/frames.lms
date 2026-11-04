@@ -4,4 +4,6 @@ assert_close(r.get(0, 0), 1.0, 0.00000001);
 assert_close(r.get(1, 1), 0.9174820620691818, 0.000001);
 assert_close(r.get(2, 2), 0.9174820620691818, 0.000001);
 end _lmcode_
-savedsl(p, "build/frames.dslb");
+r = run_lmcode(p);
+println(json_stringify(r));
+require(r.ok, "test program failed");

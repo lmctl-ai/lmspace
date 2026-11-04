@@ -9,6 +9,7 @@
 mkdir("build/examples");
 mkdir("images");
 sim = _lmcode_ cli="lmspace" install="github:lmctl-ai/lmspace@latest";
+let output_text = "";
 let mu = 398600.4418;
 let a = 6778.137;
 let n = sqrt(mu / pow(a, 3.0));
@@ -56,10 +57,10 @@ for (c in range(0, 2)) {
     let err = sqrt(pow(rad - cwx, 2.0) + pow(alg - cwy, 2.0));
     if (c == 0) { worst0 = max(worst0, err); if (k == 200) { back0 = sqrt(rad * rad + alg * alg); } }
     if (c == 1) { worst1 = max(worst1, err); if (k == 200) { drift1 = alg; } }
-    print(str(c) + " " + str(t / T) + " " + str(rad) + " " + str(alg) + " " + str(cwx) + " " + str(cwy));
+    output_text = output_text + (str(c) + " " + str(t / T) + " " + str(rad) + " " + str(alg) + " " + str(cwx) + " " + str(cwy)) + "\n";
   }
-  print("");
-  print("");
+  output_text = output_text + ("") + "\n";
+  output_text = output_text + ("") + "\n";
 }
 # radial push: back at the station after one orbit, ellipse 4 v / n long
 assert_close(back0, 0.0, 5.0);
@@ -69,12 +70,13 @@ assert_close(worst0, 0.0, 0.01 * 1768.0);
 assert_close(drift1, 0.0 - 6.0 * 3.141592653589793 * dv / n * 1000.0, 0.01 * 16700.0);
 assert_close(drift1, -16670.0, 200.0);
 assert_close(worst1, 0.0, 0.01 * 50000.0);
+file_write("build/examples/viz_rendezvous-output.txt", output_text);
 end _lmcode_
-savedsl(sim, "build/viz_rendezvous-sim.dslb");
-r = system ${dsl_cli(sim)} --lmcode build/viz_rendezvous-sim.dslb;
-if (r.code != 0) { println(r.stdout); }
-assert(r.code == 0);
-write_file("build/examples/rendezvous.txt", regex_replace(r.stdout, "\\{\"ok\".*", ""));
+r = run_lmcode(sim);
+if (!r.ok) { println(json_stringify(r)); }
+assert(r.ok);
+output = read_file("build/examples/viz_rendezvous-output.txt");
+write_file("build/examples/rendezvous.txt", regex_replace(output, "\\{\"ok\".*", ""));
 
 draw = _lmcode_ cli="lmplot" install="github:lmctl-ai/lmplot@latest";
 plot.png("images/rendezvous.png", 1200, 560);
@@ -111,8 +113,7 @@ plot.cmd("plot 'build/examples/rendezvous.txt' index 1 using ($4/1000):($3/1000)
 plot.cmd("unset multiplot");
 plot.close();
 end _lmcode_
-savedsl(draw, "build/viz_rendezvous-draw.dslb");
-r = system ${dsl_cli(draw)} --lmcode build/viz_rendezvous-draw.dslb;
-if (r.code != 0) { println(r.stdout); }
-assert(r.code == 0);
+r = run_lmcode(draw);
+if (!r.ok) { println(json_stringify(r)); }
+assert(r.ok);
 println("wrote images/rendezvous.png");

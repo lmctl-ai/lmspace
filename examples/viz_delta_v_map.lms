@@ -9,6 +9,7 @@
 mkdir("build/examples");
 mkdir("images");
 sim = _lmcode_ cli="lmspace" install="github:lmctl-ai/lmspace@latest";
+let output_text = "";
 let mue = 398600.4418;
 let mum = 4902.800066;
 let mus = 132712440018.0;
@@ -50,25 +51,26 @@ assert_close(esc, 3.22, 0.01);
 assert_close(tmi, 3.6, 0.05);
 assert_close(moi, 2.09, 0.05);
 assert_close(abs(tvi), 3.5, 0.06);
-print("gto " + str(g.get(0, 0)));
-print("geo " + str(gto_geo));
-print("geo0 " + str(g.get(0, 1)));
-print("tli " + str(lun.get(0, 0)));
-print("loi " + str(loi));
-print("land " + str(landing2));
-print("esc " + str(esc));
-print("tmi " + str(tmi - esc));
-print("tmit " + str(tmi));
-print("moi " + str(moi));
-print("tvi " + str(abs(tvi) - esc));
-print("tvit " + str(abs(tvi)));
-print("days " + str(mars.get(0, 2) / 86400.0));
+output_text = output_text + ("gto " + str(g.get(0, 0))) + "\n";
+output_text = output_text + ("geo " + str(gto_geo)) + "\n";
+output_text = output_text + ("geo0 " + str(g.get(0, 1))) + "\n";
+output_text = output_text + ("tli " + str(lun.get(0, 0))) + "\n";
+output_text = output_text + ("loi " + str(loi)) + "\n";
+output_text = output_text + ("land " + str(landing2)) + "\n";
+output_text = output_text + ("esc " + str(esc)) + "\n";
+output_text = output_text + ("tmi " + str(tmi - esc)) + "\n";
+output_text = output_text + ("tmit " + str(tmi)) + "\n";
+output_text = output_text + ("moi " + str(moi)) + "\n";
+output_text = output_text + ("tvi " + str(abs(tvi) - esc)) + "\n";
+output_text = output_text + ("tvit " + str(abs(tvi))) + "\n";
+output_text = output_text + ("days " + str(mars.get(0, 2) / 86400.0)) + "\n";
+file_write("build/examples/viz_delta_v_map-output.txt", output_text);
 end _lmcode_
-savedsl(sim, "build/viz_delta_v_map-sim.dslb");
-r = system ${dsl_cli(sim)} --lmcode build/viz_delta_v_map-sim.dslb;
-if (r.code != 0) { println(r.stdout); }
-assert(r.code == 0);
-rows = csv_parse("k v\n" + trim(regex_replace(r.stdout, "\\{\"ok\".*", "")), true, " ");
+r = run_lmcode(sim);
+if (!r.ok) { println(json_stringify(r)); }
+assert(r.ok);
+output = read_file("build/examples/viz_delta_v_map-output.txt");
+rows = csv_parse("k v\n" + trim(regex_replace(output, "\\{\"ok\".*", "")), true, " ");
 # rows come in the order printed above: gto geo geo0 tli loi land esc tmi tmit moi tvi tvit days
 val = [];
 for (k in range(0, rows.len())) { push(val, rows.get(k, null).get("v", 0.0)); }
@@ -141,8 +143,7 @@ scene.text(820.0, 160.0, 13.0, "Read it like a subway map: add the numbers along
 scene.text(820.0, 210.0, 13.0, "LEO to the Moon's surface: 3.13 + 0.82 + 1.73 = 5.7 km/s, more than LEO to GEO.", "#4a5a6a", 250.0);
 scene.render_png("images/delta_v_map.png", 1100, 600, 1);
 end _lmcode_
-savedsl(d, "build/viz_delta_v_map-draw.dslb");
-r = system ${dsl_cli(d)} --lmcode build/viz_delta_v_map-draw.dslb;
-if (r.code != 0) { println(r.stderr); }
-assert(r.code == 0);
+r = run_lmcode(d);
+if (!r.ok) { println(json_stringify(r)); }
+assert(r.ok);
 println("wrote images/delta_v_map.png");

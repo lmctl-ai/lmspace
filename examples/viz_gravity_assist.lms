@@ -9,6 +9,7 @@
 mkdir("build/examples");
 mkdir("images");
 sim = _lmcode_ cli="lmspace" install="github:lmctl-ai/lmspace@latest";
+let output_text = "";
 # units: AU, years, G * M_sun = 4 pi^2; 1 AU/yr = 4.7406 km/s
 let kms = 4.740470463533348;
 let mus = 39.47841760435743;
@@ -54,8 +55,8 @@ let deg = 180.0 / 3.141592653589793;
 let costurn = (ux * wx + uy * wy) / sqrt((ux * ux + uy * uy) * (wx * wx + wy * wy));
 let dv = sqrt(pow(wx - ux, 2.0) + pow(wy - uy, 2.0)) * kms;
 let predicted = 2.0 * vinf * k * kms;
-print("turn angle predicted " + str(2.0 * half * deg) + " deg; v_inf in/out " + str(sqrt(ux * ux + uy * uy) * kms) + " / " + str(sqrt(wx * wx + wy * wy) * kms) + " km/s");
-print("velocity change: patched conic " + str(predicted) + " km/s, three-body integration " + str(dv) + " km/s");
+output_text = output_text + ("turn angle predicted " + str(2.0 * half * deg) + " deg; v_inf in/out " + str(sqrt(ux * ux + uy * uy) * kms) + " / " + str(sqrt(wx * wx + wy * wy) * kms) + " km/s") + "\n";
+output_text = output_text + ("velocity change: patched conic " + str(predicted) + " km/s, three-body integration " + str(dv) + " km/s") + "\n";
 assert_close(2.0 * half * deg, 129.4, 0.5);
 assert_close(costurn, cos(2.0 * half), 0.04);
 assert_close(dv, predicted, 0.06 * predicted);
@@ -68,15 +69,16 @@ let gx = after.get(3000, 16) - after.get(3000, 4);
 let gy = after.get(3000, 17) - after.get(3000, 5);
 let ein = 0.5 * (hx * hx + hy * hy) - mus / rin;
 let eout = 0.5 * (gx * gx + gy * gy) - mus / rout;
-print("specific orbital energy " + str(ein) + " -> " + str(eout) + " AU^2/yr^2");
+output_text = output_text + ("specific orbital energy " + str(ein) + " -> " + str(eout) + " AU^2/yr^2") + "\n";
 # bound before the flyby, much less bound after it (the host has assert_close only)
 assert_close(min(ein, 0.0), ein, 0.0);
 assert_close(max(eout - ein, 5.0), eout - ein, 0.0);
+file_write("build/examples/viz_gravity_assist-output.txt", output_text);
 end _lmcode_
-savedsl(sim, "build/viz_gravity_assist-sim.dslb");
-r = system ${dsl_cli(sim)} --lmcode build/viz_gravity_assist-sim.dslb;
-println(r.stdout);
-assert(r.code == 0);
+r = run_lmcode(sim);
+assert(r.ok);
+output = read_file("build/examples/viz_gravity_assist-output.txt");
+println(output);
 
 draw = _lmcode_ cli="lmplot" install="github:lmctl-ai/lmplot@latest";
 plot.png("images/gravity_assist.png", 1200, 820);
@@ -129,8 +131,7 @@ plot.cmd("plot 'build/examples/assist_before.csv' using (-$1):(kms*sqrt(($17-$5)
 plot.cmd("unset multiplot");
 plot.close();
 end _lmcode_
-savedsl(draw, "build/viz_gravity_assist-draw.dslb");
-r = system ${dsl_cli(draw)} --lmcode build/viz_gravity_assist-draw.dslb;
-if (r.code != 0) { println(r.stdout); }
-assert(r.code == 0);
+r = run_lmcode(draw);
+if (!r.ok) { println(json_stringify(r)); }
+assert(r.ok);
 println("wrote images/gravity_assist.png");

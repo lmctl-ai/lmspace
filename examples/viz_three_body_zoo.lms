@@ -8,6 +8,7 @@
 mkdir("build/examples");
 mkdir("images");
 sim = _lmcode_ cli="lmspace" install="github:lmctl-ai/lmspace@latest";
+let output_text = "";
 for (c in range(0, 6)) {
   # butterfly I, butterfly II, moth I, yin-yang Ia, dragonfly, goggles
   let p1 = 0.306893;
@@ -28,7 +29,7 @@ for (c in range(0, 6)) {
     err = max(err, abs(out.get(4000, 1 + 6 * j) - out.get(0, 1 + 6 * j)));
     err = max(err, abs(out.get(4000, 2 + 6 * j) - out.get(0, 2 + 6 * j)));
   }
-  print("orbit " + str(c) + ": return error " + str(err));
+  output_text = output_text + ("orbit " + str(c) + ": return error " + str(err)) + "\n";
   assert_close(err, 0.0, 0.005);
   # energy at the end, from the final row, against the initial energy
   let a2 = space.body("a", 1.0, out.get(4000, 1), out.get(4000, 2), 0.0, out.get(4000, 4), out.get(4000, 5), 0.0);
@@ -39,11 +40,12 @@ for (c in range(0, 6)) {
   assert_close(sys.angular_momentum().z(), 0.0, 0.000000000001);
   out.save_csv("build/examples/zoo_" + str(c) + ".csv");
 }
+file_write("build/examples/viz_three_body_zoo-output.txt", output_text);
 end _lmcode_
-savedsl(sim, "build/viz_three_body_zoo-sim.dslb");
-r = system ${dsl_cli(sim)} --lmcode build/viz_three_body_zoo-sim.dslb;
-println(r.stdout);
-assert(r.code == 0);
+r = run_lmcode(sim);
+assert(r.ok);
+output = read_file("build/examples/viz_three_body_zoo-output.txt");
+println(output);
 
 draw = _lmcode_ cli="lmplot" install="github:lmctl-ai/lmplot@latest";
 plot.png("images/three_body_zoo.png", 1200, 760);
@@ -71,8 +73,7 @@ plot.cmd("plot for [j=0:2] 'build/examples/zoo_5.csv' using (column(2+6*j)):(col
 plot.cmd("unset multiplot");
 plot.close();
 end _lmcode_
-savedsl(draw, "build/viz_three_body_zoo-draw.dslb");
-r = system ${dsl_cli(draw)} --lmcode build/viz_three_body_zoo-draw.dslb;
-if (r.code != 0) { println(r.stdout); }
-assert(r.code == 0);
+r = run_lmcode(draw);
+if (!r.ok) { println(json_stringify(r)); }
+assert(r.ok);
 println("wrote images/three_body_zoo.png");

@@ -166,7 +166,7 @@ std::string fmt(double x) {
 }
 
 void register_host(dslvm::Registry &r, Host &h) {
-  dslvm::stdlib::register_testing(r);
+  dslvm::stdlib::register_testing(r, &std::cerr);
   r.context("space", "Space");
   check(r, "Space", "body", {"string", "float"}, "Body", [](void *p, Args &a) {
     Body b;
@@ -414,7 +414,7 @@ int main(int argc, char **argv) {
       return 0;
     }
     std::cerr << usage;
-    return 2;
+    return dslvm::failure_frame("cli", dslvm::Error("CLI_USAGE", "invalid execution arguments"));
   }
   if (argc == 2 && std::string(argv[1]) == "--lmcode-signatures") {
     for (const auto &s : reg.signatures())
@@ -429,30 +429,42 @@ int main(int argc, char **argv) {
   }
   if (argc <= dsl_arg || std::string(argv[dsl_arg]) != "--lmcode") {
     std::cerr << usage;
-    return 2;
+    return dslvm::failure_frame("cli", dslvm::Error("CLI_USAGE", "invalid execution arguments"));
   }
   std::vector<std::string> files;
   for (int i = dsl_arg + 1; i < argc; i++) {
     if (std::string(argv[i]) == "--dry-run") {
       if (dry) {
         std::cerr << usage;
-        return 2;
+        return dslvm::failure_frame("cli", dslvm::Error("CLI_USAGE", "invalid execution arguments"));
       }
       dry = true;
     } else if (std::string(argv[i]).empty() ||
                std::string(argv[i]).rfind("--", 0) == 0) {
       std::cerr << usage;
-      return 2;
+      return dslvm::failure_frame("cli", dslvm::Error("CLI_USAGE", "invalid execution arguments"));
     } else
       files.push_back(argv[i]);
   }
   if (files.empty()) {
     std::cerr << usage;
-    return 2;
+    return dslvm::failure_frame("cli", dslvm::Error("CLI_USAGE", "invalid execution arguments"));
   }
+  std::optional<dslvm::InvocationResults> holder;
+  try {
+    if (dry && !std::getenv("LMCODE_INVOCATION_FILE"))
+      holder.emplace(dslvm::InvocationResults::from_command(files, true));
+    else
+      holder.emplace(dslvm::InvocationResults::from_command(files));
+  } catch (const dslvm::Error &e) {
+    return dslvm::failure_frame("cli", e);
+  }
+  auto &results = *holder;
+  if (dry && !results.dry())
+    return dslvm::failure_frame("cli", dslvm::Error("CLI_USAGE", "--dry-run contradicts real-mode invocation metadata"));
   if (!membudget::configure("lmspace", "LMSPACE_MAX_MEMORY_MB")) {
     std::cerr << usage;
-    return 2;
+    return dslvm::failure_frame("cli", dslvm::Error("CLI_USAGE", "invalid LMSPACE_MAX_MEMORY_MB"));
   }
   const std::string schema(
       reinterpret_cast<const char *>(lmspace::embedded_schema),
@@ -460,29 +472,39 @@ int main(int argc, char **argv) {
   dslvm::Context ctx;
   Space space;
   ctx.set("space", &space);
-  std::vector<dslvm::Program> programs;
-  for (const auto &file : files)
+  dslvm::ResultContract contract;
+  try {
+    contract = dslvm::ResultContract::from_schema(schema);
+  } catch (const dslvm::Error &e) {
+    results.fail(std::nullopt, "load", e);
+    return results.write_frame(std::cout);
+  }
+  // Load every slot before any program can calculate or write output.
+  std::vector<std::pair<size_t, dslvm::Program>> programs;
+  for (const auto &part : results.registrations()) {
     try {
-      programs.push_back(
-          dslvm::Program::load(dslvm::read_file(file), schema, reg));
+      programs.emplace_back(part.index,
+          dslvm::Program::load(dslvm::read_file(part.file), schema, reg));
     } catch (const dslvm::Error &e) {
-      return dslvm::report_error("load", e);
+      results.fail(part.index, "load", e);
+      return results.write_frame(std::cout);
     } catch (const std::exception &e) {
-      return dslvm::report_error("load", dslvm::Error(e.what()));
+      results.fail(part.index, "load", dslvm::Error(e.what()));
+      return results.write_frame(std::cout);
     }
-  if (dry) {
-    dslvm::report_ok();
-    return 0;
   }
-  for (const auto &p : programs) {
+  for (auto &[index, program] : programs) {
     try {
-      p.run(ctx, reg);
+      results.select(index, reg, contract);
+      if (!results.dry()) program.run(ctx, reg);
+      results.complete(index);
     } catch (const dslvm::Error &e) {
-      return dslvm::report_error("run", e);
+      results.fail(index, e.code == "APP_FAIL" ? "app" : "run", e);
+      break;
     } catch (const std::exception &e) { // budget exceeded inside the VM
-      return dslvm::report_error("run", dslvm::Error(e.what()));
+      results.fail(index, "run", dslvm::Error(e.what()));
+      break;
     }
-    dslvm::report_ok();
   }
-  return 0;
+  return results.write_frame(std::cout);
 }

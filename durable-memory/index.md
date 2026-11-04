@@ -13,3 +13,5 @@
 - [10-linux-glibc.md](10-linux-glibc.md): Linux system-glibc baseline, linkage audit and release verification.
 
 - [11-sdk-catalog.md](11-sdk-catalog.md): SDK catalogs, schema generation and finite physical assertions.
+
+- [12-invocation-envelope.md](12-invocation-envelope.md): execution frames, dry mode and fixture migration.

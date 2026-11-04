@@ -10,6 +10,7 @@
 mkdir("build/examples");
 mkdir("images");
 sim = _lmcode_ cli="lmspace" install="github:lmctl-ai/lmspace@latest";
+let output_text = "";
 let mu = 0.01215058560962404;
 # Earth and Moon on circular orbits: G = 1, separation 1, angular speed 1 (one sidereal month = 2 pi)
 let earth = space.body("earth", 1.0 - mu, 0.0 - mu, 0.0, 0.0, 0.0, 0.0 - mu, 0.0);
@@ -76,7 +77,7 @@ for (orb in range(0, 2)) {
     vy0 = vy0 - (j11 * g2 - j21 * g1) / det;
   }
   let days = 2.0 * half * 27.321661 / 6.283185307179586;
-  print("halo " + str(orb + 1) + ": x0 " + str(x0) + " z0 " + str(z0) + " vy0 " + str(vy0) + " period " + str(days) + " days");
+  output_text = output_text + ("halo " + str(orb + 1) + ": x0 " + str(x0) + " z0 " + str(z0) + " vy0 " + str(vy0) + " period " + str(days) + " days") + "\n";
   if (orb == 0) {
     assert_close(z0, 0.11406, 0.0005);
     assert_close(vy0, 0.22939, 0.0005);
@@ -99,11 +100,12 @@ for (orb in range(0, 2)) {
   if (orb == 0) { full.save_csv("build/examples/halo_l1.csv"); }
   if (orb == 1) { full.save_csv("build/examples/halo_l2.csv"); }
 }
+file_write("build/examples/viz_halo_orbits-output.txt", output_text);
 end _lmcode_
-savedsl(sim, "build/viz_halo_orbits-sim.dslb");
-r = system ${dsl_cli(sim)} --lmcode build/viz_halo_orbits-sim.dslb;
-println(r.stdout);
-assert(r.code == 0);
+r = run_lmcode(sim);
+assert(r.ok);
+output = read_file("build/examples/viz_halo_orbits-output.txt");
+println(output);
 
 draw = _lmcode_ cli="lmplot" install="github:lmctl-ai/lmplot@latest";
 plot.png("images/halo_orbits.png", 1200, 640);
@@ -153,8 +155,7 @@ plot.cmd("plot 'build/examples/halo_l2.csv' using (ry($14,$15,$1)*km/1000):($16*
 plot.cmd("unset multiplot");
 plot.close();
 end _lmcode_
-savedsl(draw, "build/viz_halo_orbits-draw.dslb");
-r = system ${dsl_cli(draw)} --lmcode build/viz_halo_orbits-draw.dslb;
-if (r.code != 0) { println(r.stdout); }
-assert(r.code == 0);
+r = run_lmcode(draw);
+if (!r.ok) { println(json_stringify(r)); }
+assert(r.ok);
 println("wrote images/halo_orbits.png");

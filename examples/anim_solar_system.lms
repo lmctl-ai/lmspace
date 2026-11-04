@@ -10,6 +10,7 @@ mkdir("build/examples");
 mkdir("build/rendered");
 mkdir("images");
 sim = _lmcode_ cli="lmspace" install="github:lmctl-ai/lmspace@latest";
+let output_text = "";
 # AU and days: mu = k^2 with the Gaussian gravitational constant
 let mu = 0.01720209895 * 0.01720209895;
 let deg = 0.017453292519943295;
@@ -37,7 +38,7 @@ for (p in range(0, 4)) {
   if (p == 1) { st1 = st; }
   if (p == 2) { st2 = st; }
   if (p == 3) { st3 = st; }
-  print("orbit " + str(p) + " " + str(period(a, mu) / 365.25));
+  output_text = output_text + ("orbit " + str(p) + " " + str(period(a, mu) / 365.25)) + "\n";
 }
 let rE = st2.position();
 assert_close(sqrt(rE.x() * rE.x() + rE.y() * rE.y()), 0.9833, 0.001);
@@ -74,20 +75,21 @@ for (d in range(0, 801)) {
   # opposition: Sun, Earth and Mars in a line, Earth in the middle (angle between them smallest)
   let c = (p2.x() * dx + p2.y() * dy) / sqrt((p2.x() * p2.x() + p2.y() * p2.y()) * (dx * dx + dy * dy));
   if (1.0 - c < best) { best = 1.0 - c; opp = t; }
-  print("day " + str(d) + " " + str(p0.x()) + " " + str(p0.y()) + " " + str(p1.x()) + " " + str(p1.y()) + " " + str(p2.x()) + " " + str(p2.y()) + " " + str(p3.x()) + " " + str(p3.y()) + " " + str(lon));
+  output_text = output_text + ("day " + str(d) + " " + str(p0.x()) + " " + str(p0.y()) + " " + str(p1.x()) + " " + str(p1.y()) + " " + str(p2.x()) + " " + str(p2.y()) + " " + str(p3.x()) + " " + str(p3.y()) + " " + str(lon)) + "\n";
 }
-print("opposition " + str(opp) + " retrograde " + str(retro_start) + " " + str(retro_end));
+output_text = output_text + ("opposition " + str(opp) + " retrograde " + str(retro_start) + " " + str(retro_end)) + "\n";
 # 13 June 2001 is 529 days after 1 January 2000, 12h
 assert_close(opp, 529.0, 7.0);
 assert_close(retro_end - retro_start, 70.0, 10.0);
+file_write("build/examples/anim_solar_system-output.txt", output_text);
 end _lmcode_
-savedsl(sim, "build/anim_solar_system-sim.dslb");
-r = system ${dsl_cli(sim)} --lmcode build/anim_solar_system-sim.dslb;
-if (r.code != 0) { println(r.stdout); }
-assert(r.code == 0);
-println(regex_replace(r.stdout, "(day|orbit) [^\n]*\n", "", "g"));
-rows = csv_parse("tag d x0 y0 x1 y1 x2 y2 x3 y3 lon\n" + trim(regex_replace(regex_replace(r.stdout, "(orbit|opposition) [^\n]*\n", "", "g"), "\\{\"ok\".*", "")), true, " ");
-info = regex_replace(regex_replace(r.stdout, "^.*opposition ", "", "s"), "\n.*$", "", "s");
+r = run_lmcode(sim);
+if (!r.ok) { println(json_stringify(r)); }
+assert(r.ok);
+output = read_file("build/examples/anim_solar_system-output.txt");
+println(regex_replace(output, "(day|orbit) [^\n]*\n", "", "g"));
+rows = csv_parse("tag d x0 y0 x1 y1 x2 y2 x3 y3 lon\n" + trim(regex_replace(regex_replace(output, "(orbit|opposition) [^\n]*\n", "", "g"), "\\{\"ok\".*", "")), true, " ");
+info = regex_replace(regex_replace(output, "^.*opposition ", "", "s"), "\n.*$", "", "s");
 parts = csv_parse("o rs re\n" + regex_replace(info, " retrograde", ""), true, " ").get(0, null);
 rs = parts.get("rs", 0.0);
 re = parts.get("re", 0.0);
@@ -169,10 +171,9 @@ for (f in range(0, 120)) {
   scene.circle(${cx}, ${cy}, 4.0, "#ff6b4a");
   scene.render_png(${frame}, 900, 450, 1);
 end _lmcode_
-  savedsl(d, "build/solar_frame.dslb");
-  r = system ${dsl_cli(d)} --lmcode build/solar_frame.dslb;
-  if (r.code != 0) { println(r.stderr); }
-  assert(r.code == 0);
+  r = run_lmcode(d);
+  if (!r.ok) { println(json_stringify(r)); }
+  assert(r.ok);
 }
 r = system ffmpeg -y -loglevel error -framerate 15 -i build/rendered/s%03d.png -vf "split[a][b];[a]palettegen=max_colors=48[p];[b][p]paletteuse" images/solar_system.gif;
 assert(r.code == 0);

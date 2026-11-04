@@ -6,6 +6,7 @@
 mkdir("build/examples");
 mkdir("images");
 sim = _lmcode_ cli="lmspace" install="github:lmctl-ai/lmspace@latest";
+let output_text = "";
 let am = 1.524;
 let wm = pow(am, -1.5);
 let phase = 0.78;
@@ -26,17 +27,18 @@ for (i in range(0, 40)) {
     let dv2y = l.get(1, 1) - sm * cos(phase + wm * ta);
     let dv = (sqrt(dv1x * dv1x + dv1y * dv1y) + sqrt(dv2x * dv2x + dv2y * dv2y)) * 29.78;
     if (dv < best) { best = dv; best_tof = tof; }
-    print(str(td * 58.13) + " " + str(tof * 58.13) + " " + str(dv));
+    output_text = output_text + (str(td * 58.13) + " " + str(tof * 58.13) + " " + str(dv)) + "\n";
   }
-  print("");
+  output_text = output_text + ("") + "\n";
 }
 assert_close(best, 5.6, 0.5);
 assert_close(best_tof * 58.13, 260.0, 40.0);
+file_write("build/examples/viz_porkchop-output.txt", output_text);
 end _lmcode_
-savedsl(sim, "build/viz_porkchop-sim.dslb");
-r = system ${dsl_cli(sim)} --lmcode build/viz_porkchop-sim.dslb;
-assert(r.code == 0);
-write_file("build/examples/porkchop.txt", r.stdout);
+r = run_lmcode(sim);
+assert(r.ok);
+output = read_file("build/examples/viz_porkchop-output.txt");
+write_file("build/examples/porkchop.txt", output);
 
 draw = _lmcode_ cli="lmplot" install="github:lmctl-ai/lmplot@latest";
 plot.png("images/porkchop.png", 950, 600);
@@ -52,7 +54,6 @@ plot.cmd("set yrange [150:450]");
 plot.cmd("splot 'build/examples/porkchop.txt' every 1:1:0:0:30:39 using 1:2:3 with pm3d notitle");
 plot.close();
 end _lmcode_
-savedsl(draw, "build/viz_porkchop-draw.dslb");
-r = system ${dsl_cli(draw)} --lmcode build/viz_porkchop-draw.dslb;
-assert(r.code == 0);
+r = run_lmcode(draw);
+assert(r.ok);
 println("wrote images/porkchop.png");
