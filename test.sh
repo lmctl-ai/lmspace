@@ -130,8 +130,12 @@ done
 ok "README gallery: $gal images exist and are valid, linked examples exist"
 
 # Examples are self-contained: each runs its own computation, draws with lmplot and writes images/ and
-# build/ under the current directory. They need lmplot (on PATH or installable), so skip loudly without it.
-if { command -v lmplot >/dev/null 2>&1 && lmplot --lmcode-schema --json >/dev/null 2>&1; } || [ "${LMSPACE_TEST_NETWORK:-}" = 1 ]; then
+# build/ under the current directory. They need a compatible lmplot already on PATH (one that answers
+# --lmcode-schema): a release that still speaks the retired protocol is not a usable renderer, and an
+# auto-install would fetch exactly that. Skip loudly without it.
+have_blender=0
+if command -v lmblender >/dev/null 2>&1 && lmblender --lmcode-schema --json >/dev/null 2>&1; then have_blender=1; fi
+if command -v lmplot >/dev/null 2>&1 && lmplot --lmcode-schema --json >/dev/null 2>&1; then
   EXDIR="$WORK/exrun"; mkdir -p "$EXDIR"
   n=0
   for src in examples/*.lms; do
@@ -139,6 +143,7 @@ if { command -v lmplot >/dev/null 2>&1 && lmplot --lmcode-schema --json >/dev/nu
     case "$name" in anim_*) command -v ffmpeg >/dev/null 2>&1 || { echo "SKIPPED: $name needs ffmpeg"; continue; };; esac
     # these fetch data over HTTP (Natural Earth map, NAIF kernels) or install lmblender
     case "$name" in viz_ground_tracks|viz_spice_time|render_*) [ "${LMSPACE_TEST_NETWORK:-}" = 1 ] || { echo "SKIPPED: $name needs the network (LMSPACE_TEST_NETWORK=1)"; continue; };; esac
+    case "$name" in render_*) [ "$have_blender" = 1 ] || { echo "SKIPPED: $name needs a compatible lmblender on PATH"; continue; };; esac
     (cd "$EXDIR" && "$LMSCRIPT" "$ROOT/$src") >"$WORK/$name.log" 2>&1 || { cat "$WORK/$name.log" >&2; fail "$name example"; }
     n=$((n+1))
   done
@@ -149,14 +154,15 @@ if { command -v lmplot >/dev/null 2>&1 && lmplot --lmcode-schema --json >/dev/nu
   for src in examples/*.lms; do
     case "$(basename "$src" .lms)" in anim_*) command -v ffmpeg >/dev/null 2>&1 || continue;; esac
     case "$(basename "$src" .lms)" in viz_ground_tracks|viz_spice_time|render_*) [ "${LMSPACE_TEST_NETWORK:-}" = 1 ] || continue;; esac
+    case "$(basename "$src" .lms)" in render_*) [ "$have_blender" = 1 ] || continue;; esac
     (cd "$EXDIR" && "$LMSCRIPT" "$ROOT/$src") >/dev/null 2>&1 || fail "$src rerun"
   done
   for f in "$EXDIR"/build/examples/*.csv; do echo "$(sha "$f") $(basename "$f")"; done >"$WORK/after.txt"
   cmp -s "$WORK/before.txt" "$WORK/after.txt" || fail "result files differ on rerun"
   ok "all $(wc -l <"$WORK/after.txt" | tr -d ' ') result files are byte-identical on rerun"
 else
-  echo "SKIPPED: examples (no compatible lmplot on PATH and LMSPACE_TEST_NETWORK unset): images were not regenerated"
-  ok "examples skipped loudly (no compatible lmplot, LMSPACE_TEST_NETWORK unset)"
+  echo "SKIPPED: examples (no compatible lmplot on PATH): images were not regenerated"
+  ok "examples skipped loudly (no compatible lmplot on PATH)"
 fi
 
 # Error paths: each snippet must fail the run with exit 3 and a message naming the problem.
