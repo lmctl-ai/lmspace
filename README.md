@@ -6,6 +6,13 @@
 [![Latest release](https://img.shields.io/github/v/release/lmctl-ai/lmspace?label=release)](https://github.com/lmctl-ai/lmspace/releases)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
+## Documentation
+
+- [Quick reference](https://www.lmctl.com/tools/lmspace/)
+- [LLM skill](https://www.lmctl.com/tools/lmspace/skill.html)
+- [Guide](https://www.lmctl.com/tools/lmspace/guide.html)
+- [Reference](https://www.lmctl.com/tools/lmspace/reference.html)
+
 ### Missions and transfers
 
 | ![viz_lunar_transfer](docs/images/lunar_transfer.png) | ![viz_gravity_assist](docs/images/gravity_assist.png) |
