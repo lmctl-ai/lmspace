@@ -2,6 +2,14 @@
 
 lmspace is orbital mechanics for lmscript: N-body integration, Kepler, Lambert, Hohmann and SPICE frames in one executable. Sources are in `cpp/`, tests in `tests/`, examples in `examples/`, pins in `deps.lock` and `sdk.lock`.
 
+## Relationships
+
+```repo-map
+repo: lmctl-ai/lmspace
+depends_on: lmctl-ai/lmcode-cpp, lmctl-ai/lmdraw, lmctl-ai/lmplot
+dependents: lmctl-ai/lmgallery
+```
+
 ## Start here
 
 Read [durable-memory/index.md](durable-memory/index.md) first. It lists the chapters (architecture, build and test, status, open items). Then read [README.md](README.md) for usage.
